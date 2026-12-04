@@ -5,13 +5,13 @@
         "title": "Add a remote snapshot classifier",
         "description": "Analyze the snapshot of a camera with a vision model hosted by NVIDIA (default model Nemotron 3 Nano Omni). Get a free API key at {model_url} → \"Get API Key\". The pictures are sent to NVIDIA's servers.",
         "data": {
-          "name": "Name",
+          "classifier_name": "Name",
           "camera_entity_id": "Camera",
           "api_key": "NVIDIA API key",
           "mode": "Kind of classification"
         },
         "data_description": {
-          "name": "For example \"Parking spot\". Used as device name.",
+          "classifier_name": "For example \"Parking spot\". Used as device name.",
           "camera_entity_id": "The camera whose snapshot is analyzed.",
           "api_key": "Starts with nvapi-.",
           "mode": "Fixed: you list the possible states and the model picks one. Free: you ask a question and the model answers with its own words (e.g. which car is parked). You can change it later from the options."
@@ -73,7 +73,8 @@
       "classes_duplicate": "Two classes have the same name.",
       "classes_reserved": "\"uncertain\" cannot be used as a class name.",
       "classes_too_long": "Class names must be at most 100 characters (put the details in the description, after the colon).",
-      "question_required": "Write a question."
+      "question_required": "Write a question.",
+      "name_required": "Enter a name."
     },
     "abort": {
       "reauth_successful": "API key updated."
@@ -83,7 +84,17 @@
     "step": {
       "init": {
         "title": "Remote snapshot classifier options",
-        "description": "After this page you can change the classes or the question.",
+        "description": "What do you want to change for {title}?",
+        "menu_options": {
+          "fixed": "Classes and context",
+          "free": "Question and context",
+          "settings": "General settings (kind of classification, camera, when to analyze, crop)",
+          "api": "Model and API key"
+        }
+      },
+      "settings": {
+        "title": "General settings",
+        "description": "Switching the kind of classification asks for the question or the classes.",
         "data": {
           "mode": "Kind of classification",
           "camera_entity_id": "Camera",
@@ -118,25 +129,25 @@
               "width": "Width as a fraction of the image width (1 = whole image).",
               "height": "Height as a fraction of the image height (1 = whole image)."
             }
-          },
-          "advanced": {
-            "name": "Model and API",
-            "description": "Any OpenAI-compatible chat completions API with image input works.",
-            "data": {
-              "api_key": "New API key",
-              "model": "Model",
-              "base_url": "API address",
-              "reasoning": "Reasoning",
-              "max_image_size": "Maximum image size"
-            },
-            "data_description": {
-              "api_key": "Leave empty to keep the current key.",
-              "model": "Default: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning.",
-              "base_url": "Default: {default_base_url}.",
-              "reasoning": "The model thinks before answering: more accurate, but slower and uses more tokens.",
-              "max_image_size": "The longest side of the picture is reduced to this size before sending it."
-            }
           }
+        }
+      },
+      "api": {
+        "title": "Model and API",
+        "description": "Any OpenAI-compatible chat completions API with image input works.",
+        "data": {
+          "api_key": "New API key",
+          "model": "Model",
+          "base_url": "API address",
+          "reasoning": "Reasoning",
+          "max_image_size": "Maximum image size"
+        },
+        "data_description": {
+          "api_key": "Leave empty to keep the current key.",
+          "model": "Default: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning.",
+          "base_url": "Default: {default_base_url}.",
+          "reasoning": "The model thinks before answering: more accurate, but slower and uses more tokens.",
+          "max_image_size": "The longest side of the picture is reduced to this size before sending it."
         }
       },
       "fixed": {
@@ -177,7 +188,7 @@
       }
     },
     "error": {
-      "invalid_auth": "The API key was refused. {error}",
+      "invalid_auth": "The API key was refused. If your browser filled in the \"New API key\" field by itself, empty it. {error}",
       "model_not_found": "The model was not found at this address. Check the model name and the API address. {error}",
       "cannot_connect": "Cannot reach the API: {error}",
       "classes_too_few": "Enter at least 2 classes.",

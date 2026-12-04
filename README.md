@@ -103,8 +103,14 @@ otherwise it polls every 5 minutes. Change it in the options.
 
 ## Options
 
-**Settings → Devices & services → Remote Snapshot Classifier → Configure**. The
-first page holds the general options; the next one the classes or the question.
+**Settings → Devices & services → Remote Snapshot Classifier → Configure** opens a
+menu:
+
+- **Question and context** (free answer) or **Classes and context** (fixed
+  classes): change what the model is asked, at any time.
+- **General settings**: the options below, including the kind of classification
+  (switching it asks for the question or the classes).
+- **Model and API key**: the *Model and API* options below.
 
 | Option | Default | Description |
 | --- | --- | --- |
@@ -116,15 +122,14 @@ first page holds the general options; the next one the classes or the question.
 | Interval | 300 s | Polling interval. Identical images are not analyzed twice. |
 | Crop | whole image | Left (x), top (y), width, height in 0–1: only this part of the image is sent. |
 | Folder for uncertain snapshots | – | e.g. `/media/remote_snapshot_classifier/uncertain`. Must be an allowed folder (`/media` is allowed by default). Files are named after the answer and its percentage. |
-| **Model and API** (section) | | |
+| **Model and API key** (menu entry) | | |
 | New API key | – | Leave empty to keep the current one. |
 | Model | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | Any vision model of the API. |
 | API address | `https://integrate.api.nvidia.com/v1` | Any OpenAI-compatible chat completions API (also a local NIM, vLLM, …). |
 | Reasoning | on | The model thinks before answering: more accurate, slower, more tokens. |
 | Maximum image size | 1024 px | Longest side of the picture sent. |
 
-The classes (or the question), the context and *empty* / *tracked* class are on the
-second page.
+The *empty* / *tracked* classes are chosen right after the classes.
 
 ## Entities
 
@@ -196,6 +201,8 @@ trained classifier: tune the threshold looking at a few days of results.
 - **Free answers that change wording** (*"grey Panda"*, *"Fiat Panda, grey"*): ask
   for a precise format in the question, or switch to fixed classes.
 - **Unavailable with "429"**: you hit the rate limit; analyze less often.
+- **"The API key was refused" when saving the options**: the browser may fill in
+  the *New API key* field with your Home Assistant password; empty it.
 - **Model not found**: check the model name on build.nvidia.com (*View code* shows
   it) and the API address.
 - Debug logs (they include the raw answers of the model):

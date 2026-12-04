@@ -15,7 +15,7 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.const import CONF_NAME, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -37,7 +37,6 @@ from homeassistant.helpers.selector import (
 from .api import ApiAuthError, ApiClient, ApiError, ApiModelNotFoundError, ApiRateLimitError
 from .classifier import ClassesError, CropBox, parse_classes
 from .const import (
-    CONF_ADVANCED,
     CONF_API_KEY,
     CONF_BASE_URL,
     CONF_CAMERA,
@@ -57,6 +56,7 @@ from .const import (
     CONF_SCAN_INTERVAL,
     CONF_TARGET_CLASS,
     CONF_THRESHOLD,
+    CONF_TITLE,
     CONF_UNCERTAIN_DIR,
     CONF_UPDATE_MODE,
     CONF_WATCH_ATTRIBUTE,
@@ -83,7 +83,10 @@ _LOGGER = logging.getLogger(__name__)
 FRACTION_SELECTOR = NumberSelector(
     NumberSelectorConfig(min=0, max=1, step=0.001, mode=NumberSelectorMode.BOX)
 )
-PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+# "new-password" stops browsers from filling in the saved Home Assistant password.
+PASSWORD_SELECTOR = TextSelector(
+    TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="new-password")
+)
 MULTILINE_SELECTOR = TextSelector(TextSelectorConfig(multiline=True))
 MODE_SELECTOR = SelectSelector(
     SelectSelectorConfig(options=MODES, translation_key=CONF_MODE, mode=SelectSelectorMode.LIST)
@@ -202,14 +205,17 @@ class RemoteClassifierConfigFlow(ConfigFlow, domain=DOMAIN):
         placeholders = dict(_PLACEHOLDER_DEFAULTS)
         if user_input is not None:
             api_key = user_input[CONF_API_KEY].strip()
-            error, text = await _async_validate_api(
-                self.hass, api_key, DEFAULT_BASE_URL, DEFAULT_MODEL
-            )
-            if error:
-                errors["base"] = error
-                placeholders["error"] = text
+            if not user_input[CONF_TITLE].strip():
+                errors[CONF_TITLE] = "name_required"
             else:
-                self._name = user_input[CONF_NAME].strip()
+                error, text = await _async_validate_api(
+                    self.hass, api_key, DEFAULT_BASE_URL, DEFAULT_MODEL
+                )
+                if error:
+                    errors["base"] = error
+                    placeholders["error"] = text
+            if not errors:
+                self._name = user_input[CONF_TITLE].strip()
                 self._data = {CONF_CAMERA: user_input[CONF_CAMERA], CONF_API_KEY: api_key}
                 self._options[CONF_MODE] = user_input[CONF_MODE]
                 if user_input[CONF_MODE] == MODE_FREE:
@@ -218,7 +224,7 @@ class RemoteClassifierConfigFlow(ConfigFlow, domain=DOMAIN):
 
         schema = vol.Schema(
             {
-                vol.Required(CONF_NAME): TextSelector(),
+                vol.Required(CONF_TITLE): TextSelector(TextSelectorConfig(autocomplete="off")),
                 vol.Required(CONF_CAMERA): EntitySelector(EntitySelectorConfig(domain="camera")),
                 vol.Required(CONF_API_KEY): PASSWORD_SELECTOR,
                 vol.Required(CONF_MODE, default=MODE_FIXED): MODE_SELECTOR,
@@ -329,7 +335,12 @@ class RemoteClassifierConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class RemoteClassifierOptionsFlow(OptionsFlow):
-    """Change everything: kind of classification, classes, triggers, crop, model."""
+    """Change everything, from a menu.
+
+    - question (or classes) and context
+    - general settings: kind of classification, camera, triggers, crop
+    - model and API
+    """
 
     def __init__(self) -> None:
         """Initialize the flow."""
@@ -342,14 +353,25 @@ class RemoteClassifierOptionsFlow(OptionsFlow):
         return self.config_entry.options.get(CONF_CAMERA) or self.config_entry.data[CONF_CAMERA]
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """General options."""
+        """Menu. The first entry edits the question (or the classes) and the context."""
+        self._options = dict(self.config_entry.options)
+        prompt_step = MODE_FREE if self._options.get(CONF_MODE) == MODE_FREE else MODE_FIXED
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=[prompt_step, "settings", "api"],
+            description_placeholders={"title": self.config_entry.title},
+        )
+
+    async def async_step_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Kind of classification, camera, threshold, triggers, crop, folder."""
         errors: dict[str, str] = {}
         placeholders = dict(_PLACEHOLDER_DEFAULTS)
-        options = self.config_entry.options
+        options = self._options
 
         if user_input is not None:
             crop = CropBox.from_mapping(user_input.get(CONF_CROP))
-            advanced = dict(user_input.get(CONF_ADVANCED) or {})
             uncertain_dir = (user_input.get(CONF_UNCERTAIN_DIR) or "").strip()
             if not crop.is_valid:
                 errors[CONF_CROP] = "invalid_crop"
@@ -370,46 +392,29 @@ class RemoteClassifierOptionsFlow(OptionsFlow):
                 errors[CONF_WATCH_ATTRIBUTE] = "attribute_missing"
                 placeholders.update({"camera": camera, "attribute": attribute})
 
-            model = (advanced.get(CONF_MODEL) or "").strip() or DEFAULT_MODEL
-            base_url = (advanced.get(CONF_BASE_URL) or "").strip() or DEFAULT_BASE_URL
-            new_key = (advanced.get(CONF_API_KEY) or "").strip() or None
-            api_changed = new_key is not None or (
-                model != (options.get(CONF_MODEL) or DEFAULT_MODEL)
-                or base_url != (options.get(CONF_BASE_URL) or DEFAULT_BASE_URL)
-            )
-            if not errors and api_changed:
-                error, text = await _async_validate_api(
-                    self.hass,
-                    new_key or self.config_entry.data[CONF_API_KEY],
-                    base_url,
-                    model,
-                )
-                if error:
-                    errors["base"] = error
-                    placeholders["error"] = text
-
             if not errors:
-                self._api_key = new_key
-                self._options = {
-                    **options,
-                    CONF_MODE: user_input[CONF_MODE],
-                    CONF_CAMERA: camera,
-                    CONF_THRESHOLD: float(user_input[CONF_THRESHOLD]),
-                    CONF_UPDATE_MODE: user_input[CONF_UPDATE_MODE],
-                    CONF_WATCH_ATTRIBUTE: attribute,
-                    CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
-                    CONF_CROP: crop.as_dict(),
-                    CONF_UNCERTAIN_DIR: uncertain_dir,
-                    CONF_MODEL: model,
-                    CONF_BASE_URL: base_url,
-                    CONF_REASONING: bool(advanced.get(CONF_REASONING, True)),
-                    CONF_MAX_IMAGE_SIZE: int(
-                        advanced.get(CONF_MAX_IMAGE_SIZE, DEFAULT_MAX_IMAGE_SIZE)
-                    ),
-                }
-                if user_input[CONF_MODE] == MODE_FREE:
+                old_mode = options.get(CONF_MODE, MODE_FIXED)
+                options.update(
+                    {
+                        CONF_MODE: user_input[CONF_MODE],
+                        CONF_CAMERA: camera,
+                        CONF_THRESHOLD: float(user_input[CONF_THRESHOLD]),
+                        CONF_UPDATE_MODE: user_input[CONF_UPDATE_MODE],
+                        CONF_WATCH_ATTRIBUTE: attribute,
+                        CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                        CONF_CROP: crop.as_dict(),
+                        CONF_UNCERTAIN_DIR: uncertain_dir,
+                    }
+                )
+                new_mode = user_input[CONF_MODE]
+                # A new kind of classification needs its question or classes.
+                if new_mode == MODE_FREE and (
+                    new_mode != old_mode or not options.get(CONF_QUESTION)
+                ):
                     return await self.async_step_free()
-                return await self.async_step_fixed()
+                if new_mode == MODE_FIXED and new_mode != old_mode:
+                    return await self.async_step_fixed()
+                return self._async_finish()
 
         crop_defaults = CropBox.from_mapping(options.get(CONF_CROP)).as_dict()
         schema = vol.Schema(
@@ -454,28 +459,6 @@ class RemoteClassifierOptionsFlow(OptionsFlow):
                     {"collapsed": crop_defaults == CropBox().as_dict()},
                 ),
                 vol.Optional(CONF_UNCERTAIN_DIR): TextSelector(),
-                vol.Required(CONF_ADVANCED): section(
-                    vol.Schema(
-                        {
-                            vol.Optional(CONF_API_KEY): PASSWORD_SELECTOR,
-                            vol.Required(CONF_MODEL): TextSelector(),
-                            vol.Required(CONF_BASE_URL): TextSelector(
-                                TextSelectorConfig(type=TextSelectorType.URL)
-                            ),
-                            vol.Required(CONF_REASONING): BooleanSelector(),
-                            vol.Required(CONF_MAX_IMAGE_SIZE): NumberSelector(
-                                NumberSelectorConfig(
-                                    min=MIN_IMAGE_SIZE,
-                                    max=MAX_IMAGE_SIZE,
-                                    step=64,
-                                    unit_of_measurement="px",
-                                    mode=NumberSelectorMode.BOX,
-                                )
-                            ),
-                        }
-                    ),
-                    {"collapsed": True},
-                ),
             }
         )
         suggested = {
@@ -487,31 +470,96 @@ class RemoteClassifierOptionsFlow(OptionsFlow):
             CONF_SCAN_INTERVAL: options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
             CONF_CROP: crop_defaults,
             CONF_UNCERTAIN_DIR: options.get(CONF_UNCERTAIN_DIR, ""),
-            CONF_ADVANCED: {
-                CONF_MODEL: options.get(CONF_MODEL) or DEFAULT_MODEL,
-                CONF_BASE_URL: options.get(CONF_BASE_URL) or DEFAULT_BASE_URL,
-                CONF_REASONING: options.get(CONF_REASONING, True),
-                CONF_MAX_IMAGE_SIZE: options.get(CONF_MAX_IMAGE_SIZE, DEFAULT_MAX_IMAGE_SIZE),
-            },
         }
         if user_input is not None:
             suggested.update(user_input)
-            suggested[CONF_ADVANCED] = {
-                k: v for k, v in (user_input.get(CONF_ADVANCED) or {}).items() if k != CONF_API_KEY
-            }
         return self.async_show_form(
-            step_id="init",
+            step_id="settings",
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
+    async def async_step_api(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """API key, model, API address, reasoning, image size."""
+        errors: dict[str, str] = {}
+        placeholders = dict(_PLACEHOLDER_DEFAULTS)
+        options = self._options
+
+        if user_input is not None:
+            model = (user_input.get(CONF_MODEL) or "").strip() or DEFAULT_MODEL
+            base_url = (user_input.get(CONF_BASE_URL) or "").strip() or DEFAULT_BASE_URL
+            new_key = (user_input.get(CONF_API_KEY) or "").strip() or None
+            if new_key == self.config_entry.data[CONF_API_KEY]:
+                new_key = None
+            if new_key is not None or (
+                model != (options.get(CONF_MODEL) or DEFAULT_MODEL)
+                or base_url != (options.get(CONF_BASE_URL) or DEFAULT_BASE_URL)
+            ):
+                error, text = await _async_validate_api(
+                    self.hass,
+                    new_key or self.config_entry.data[CONF_API_KEY],
+                    base_url,
+                    model,
+                )
+                if error:
+                    errors["base"] = error
+                    placeholders["error"] = text
+            if not errors:
+                self._api_key = new_key
+                options.update(
+                    {
+                        CONF_MODEL: model,
+                        CONF_BASE_URL: base_url,
+                        CONF_REASONING: bool(user_input.get(CONF_REASONING, True)),
+                        CONF_MAX_IMAGE_SIZE: int(
+                            user_input.get(CONF_MAX_IMAGE_SIZE, DEFAULT_MAX_IMAGE_SIZE)
+                        ),
+                    }
+                )
+                return self._async_finish()
+
+        schema = vol.Schema(
+            {
+                vol.Optional(CONF_API_KEY): PASSWORD_SELECTOR,
+                vol.Required(CONF_MODEL): TextSelector(),
+                vol.Required(CONF_BASE_URL): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.URL)
+                ),
+                vol.Required(CONF_REASONING): BooleanSelector(),
+                vol.Required(CONF_MAX_IMAGE_SIZE): NumberSelector(
+                    NumberSelectorConfig(
+                        min=MIN_IMAGE_SIZE,
+                        max=MAX_IMAGE_SIZE,
+                        step=64,
+                        unit_of_measurement="px",
+                        mode=NumberSelectorMode.BOX,
+                    )
+                ),
+            }
+        )
+        suggested = {
+            CONF_MODEL: options.get(CONF_MODEL) or DEFAULT_MODEL,
+            CONF_BASE_URL: options.get(CONF_BASE_URL) or DEFAULT_BASE_URL,
+            CONF_REASONING: options.get(CONF_REASONING, True),
+            CONF_MAX_IMAGE_SIZE: options.get(CONF_MAX_IMAGE_SIZE, DEFAULT_MAX_IMAGE_SIZE),
+        }
+        if user_input is not None:
+            suggested.update({k: v for k, v in user_input.items() if k != CONF_API_KEY})
+        return self.async_show_form(
+            step_id="api",
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors=errors,
             description_placeholders=placeholders,
         )
 
     async def async_step_fixed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Change the classes."""
+        """Change the classes and the context."""
         errors: dict[str, str] = {}
         if user_input is not None:
             self._labels, errors = _check_classes(user_input)
             if not errors:
+                self._options[CONF_MODE] = MODE_FIXED
                 self._options[CONF_CLASSES] = _class_lines(user_input[CONF_CLASSES])
                 self._options.update(_text_options(user_input, CONF_INSTRUCTIONS))
                 return await self.async_step_roles()
@@ -545,13 +593,14 @@ class RemoteClassifierOptionsFlow(OptionsFlow):
         )
 
     async def async_step_free(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Change the question."""
+        """Change the question and the context."""
         errors: dict[str, str] = {}
         if user_input is not None:
             options = _text_options(user_input, CONF_QUESTION, CONF_INSTRUCTIONS)
             if not options[CONF_QUESTION]:
                 errors[CONF_QUESTION] = "question_required"
             else:
+                self._options[CONF_MODE] = MODE_FREE
                 self._options.update(options)
                 return self._async_finish()
         suggested = user_input or {

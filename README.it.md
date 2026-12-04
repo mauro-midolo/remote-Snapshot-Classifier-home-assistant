@@ -109,8 +109,14 @@ snapshot, altrimenti controlla ogni 5 minuti. Si cambia dalle opzioni.
 
 ## Opzioni
 
-**Impostazioni → Dispositivi e servizi → Remote Snapshot Classifier → Configura**.
-La prima pagina contiene le opzioni generali; la seconda le classi o la domanda.
+**Impostazioni → Dispositivi e servizi → Remote Snapshot Classifier → Configura**
+apre un menu:
+
+- **Domanda e contesto** (risposta libera) o **Classi e contesto** (classi fisse):
+  cambia in qualsiasi momento cosa viene chiesto al modello.
+- **Impostazioni generali**: le opzioni qui sotto, compreso il tipo di
+  classificazione (cambiandolo ti vengono chieste la domanda o le classi).
+- **Modello e API key**: le opzioni *Modello e API* qui sotto.
 
 | Opzione | Predefinito | Descrizione |
 | --- | --- | --- |
@@ -122,15 +128,14 @@ La prima pagina contiene le opzioni generali; la seconda le classi o la domanda.
 | Intervallo | 300 s | Intervallo di controllo. Le immagini identiche non vengono analizzate due volte. |
 | Ritaglio | immagine intera | Sinistra (x), alto (y), larghezza, altezza in 0–1: viene inviata solo questa parte dell'immagine. |
 | Cartella per gli snapshot incerti | – | es. `/media/remote_snapshot_classifier/uncertain`. Deve essere una cartella consentita (`/media` lo è di default). I file prendono il nome dalla risposta e dalla sua percentuale. |
-| **Modello e API** (sezione) | | |
+| **Modello e API key** (voce del menu) | | |
 | Nuova API key | – | Lascia vuoto per mantenere quella attuale. |
 | Modello | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | Qualsiasi modello di visione dell'API. |
 | Indirizzo dell'API | `https://integrate.api.nvidia.com/v1` | Qualsiasi API chat completions compatibile OpenAI (anche un NIM locale, vLLM, …). |
 | Ragionamento | attivo | Il modello ragiona prima di rispondere: più preciso, più lento, più token. |
 | Dimensione massima dell'immagine | 1024 px | Lato più lungo dell'immagine inviata. |
 
-Le classi (o la domanda), il contesto e le classi *vuoto* / *da seguire* sono nella
-seconda pagina.
+Le classi *vuoto* / *da seguire* si scelgono subito dopo le classi.
 
 ## Entità
 
@@ -204,6 +209,8 @@ classificatore addestrato: regola la soglia guardando qualche giorno di risultat
   fisse.
 - **Non disponibile con "429"**: hai raggiunto il limite di richieste; analizza meno
   spesso.
+- **"L'API key è stata rifiutata" salvando le opzioni**: il browser può riempire
+  il campo *Nuova API key* con la password di Home Assistant; svuotalo.
 - **Modello non trovato**: controlla il nome del modello su build.nvidia.com (*View
   code* lo mostra) e l'indirizzo dell'API.
 - Log di debug (includono le risposte grezze del modello):

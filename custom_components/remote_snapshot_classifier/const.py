@@ -8,6 +8,8 @@ DOMAIN: Final = "remote_snapshot_classifier"
 
 # Config entry data
 CONF_CAMERA: Final = "camera_entity_id"
+# Not "name": browsers autofill a field called "name" with the user's own name.
+CONF_TITLE: Final = "classifier_name"
 CONF_API_KEY: Final = "api_key"
 
 # Options
@@ -27,7 +29,6 @@ CONF_CROP_Y: Final = "y"
 CONF_CROP_WIDTH: Final = "width"
 CONF_CROP_HEIGHT: Final = "height"
 CONF_UNCERTAIN_DIR: Final = "uncertain_snapshot_dir"
-CONF_ADVANCED: Final = "advanced"
 CONF_MODEL: Final = "model"
 CONF_BASE_URL: Final = "base_url"
 CONF_REASONING: Final = "reasoning"

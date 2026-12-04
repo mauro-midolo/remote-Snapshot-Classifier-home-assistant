@@ -5,13 +5,13 @@
         "title": "Aggiungi un classificatore remoto di snapshot",
         "description": "Analizza lo snapshot di una telecamera con un modello di visione ospitato da NVIDIA (modello predefinito Nemotron 3 Nano Omni). Ottieni una API key gratuita su {model_url} → \"Get API Key\". Le immagini vengono inviate ai server NVIDIA.",
         "data": {
-          "name": "Nome",
+          "classifier_name": "Nome",
           "camera_entity_id": "Telecamera",
           "api_key": "API key NVIDIA",
           "mode": "Tipo di classificazione"
         },
         "data_description": {
-          "name": "Ad esempio \"Parcheggio\". Usato come nome del dispositivo.",
+          "classifier_name": "Ad esempio \"Parcheggio\". Usato come nome del dispositivo.",
           "camera_entity_id": "La telecamera di cui analizzare lo snapshot.",
           "api_key": "Inizia con nvapi-.",
           "mode": "Fissa: elenchi tu gli stati possibili e il modello ne sceglie uno. Libera: fai una domanda e il modello risponde con parole sue (es. quale auto è parcheggiata). Si può cambiare dopo dalle opzioni."
@@ -73,7 +73,8 @@
       "classes_duplicate": "Due classi hanno lo stesso nome.",
       "classes_reserved": "\"uncertain\" non può essere usato come nome di classe.",
       "classes_too_long": "I nomi delle classi devono avere al massimo 100 caratteri (metti i dettagli nella descrizione, dopo i due punti).",
-      "question_required": "Scrivi una domanda."
+      "question_required": "Scrivi una domanda.",
+      "name_required": "Inserisci un nome."
     },
     "abort": {
       "reauth_successful": "API key aggiornata."
@@ -83,7 +84,17 @@
     "step": {
       "init": {
         "title": "Opzioni del classificatore remoto",
-        "description": "Dopo questa pagina puoi modificare le classi o la domanda.",
+        "description": "Cosa vuoi modificare di {title}?",
+        "menu_options": {
+          "fixed": "Classi e contesto",
+          "free": "Domanda e contesto",
+          "settings": "Impostazioni generali (tipo di classificazione, telecamera, quando analizzare, ritaglio)",
+          "api": "Modello e API key"
+        }
+      },
+      "settings": {
+        "title": "Impostazioni generali",
+        "description": "Cambiando il tipo di classificazione ti vengono chieste la domanda o le classi.",
         "data": {
           "mode": "Tipo di classificazione",
           "camera_entity_id": "Telecamera",
@@ -118,25 +129,25 @@
               "width": "Larghezza come frazione della larghezza dell'immagine (1 = tutta).",
               "height": "Altezza come frazione dell'altezza dell'immagine (1 = tutta)."
             }
-          },
-          "advanced": {
-            "name": "Modello e API",
-            "description": "Funziona qualsiasi API chat completions compatibile OpenAI con input di immagini.",
-            "data": {
-              "api_key": "Nuova API key",
-              "model": "Modello",
-              "base_url": "Indirizzo dell'API",
-              "reasoning": "Ragionamento",
-              "max_image_size": "Dimensione massima dell'immagine"
-            },
-            "data_description": {
-              "api_key": "Lascia vuoto per mantenere la chiave attuale.",
-              "model": "Predefinito: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning.",
-              "base_url": "Predefinito: {default_base_url}.",
-              "reasoning": "Il modello ragiona prima di rispondere: più preciso, ma più lento e consuma più token.",
-              "max_image_size": "Il lato più lungo dell'immagine viene ridotto a questa dimensione prima dell'invio."
-            }
           }
+        }
+      },
+      "api": {
+        "title": "Modello e API",
+        "description": "Funziona qualsiasi API chat completions compatibile OpenAI con input di immagini.",
+        "data": {
+          "api_key": "Nuova API key",
+          "model": "Modello",
+          "base_url": "Indirizzo dell'API",
+          "reasoning": "Ragionamento",
+          "max_image_size": "Dimensione massima dell'immagine"
+        },
+        "data_description": {
+          "api_key": "Lascia vuoto per mantenere la chiave attuale.",
+          "model": "Predefinito: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning.",
+          "base_url": "Predefinito: {default_base_url}.",
+          "reasoning": "Il modello ragiona prima di rispondere: più preciso, ma più lento e consuma più token.",
+          "max_image_size": "Il lato più lungo dell'immagine viene ridotto a questa dimensione prima dell'invio."
         }
       },
       "fixed": {
@@ -177,7 +188,7 @@
       }
     },
     "error": {
-      "invalid_auth": "L'API key è stata rifiutata. {error}",
+      "invalid_auth": "L'API key è stata rifiutata. Se il browser ha compilato da solo il campo \"Nuova API key\", svuotalo. {error}",
       "model_not_found": "Modello non trovato a questo indirizzo. Controlla il nome del modello e l'indirizzo dell'API. {error}",
       "cannot_connect": "Impossibile raggiungere l'API: {error}",
       "classes_too_few": "Inserisci almeno 2 classi.",

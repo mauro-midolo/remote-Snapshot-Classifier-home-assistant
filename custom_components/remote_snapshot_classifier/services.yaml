@@ -1,0 +1,11 @@
+analyze:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: remote_snapshot_classifier
+    image_path:
+      example: /media/parking/20261204_101500.jpg
+      selector:
+        text:

@@ -1,0 +1,5 @@
+# Test dependencies (not needed by Home Assistant at runtime)
+pytest-homeassistant-custom-component==0.13.316
+# Required by the camera integration in the test environment
+PyTurboJPEG==1.8.0
+ruff==0.17.3

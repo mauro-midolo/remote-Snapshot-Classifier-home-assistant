@@ -1,0 +1,284 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a remote snapshot classifier",
+        "description": "Analyze the snapshot of a camera with a vision model hosted by NVIDIA (build.nvidia.com, default model Nemotron 3 Nano Omni). Get a free API key at build.nvidia.com → your model → \"Get API Key\". The pictures are sent to NVIDIA's servers.",
+        "data": {
+          "name": "Name",
+          "camera_entity_id": "Camera",
+          "api_key": "NVIDIA API key",
+          "mode": "Kind of classification"
+        },
+        "data_description": {
+          "name": "For example \"Parking spot\". Used as device name.",
+          "camera_entity_id": "The camera whose snapshot is analyzed.",
+          "api_key": "Starts with nvapi-.",
+          "mode": "Fixed: you list the possible states and the model picks one. Free: you ask a question and the model answers with its own words (e.g. which car is parked). You can change it later from the options."
+        }
+      },
+      "fixed": {
+        "title": "Fixed classes",
+        "description": "One class per line, optionally followed by a colon and a description that helps the model recognize it, e.g.:\n- `My car: grey Fiat Panda with roof bars`\n- `Other car: any other vehicle`\n- `Empty: no vehicle in the parking spot`\n\nThe names become the states of the Status sensor.",
+        "data": {
+          "classes": "Classes",
+          "instructions": "Context (optional)"
+        },
+        "data_description": {
+          "classes": "At least 2. Format: Name or Name: description.",
+          "instructions": "Extra information about the scene, e.g. \"The parking spot is the one on the left, marked with yellow lines.\""
+        }
+      },
+      "roles": {
+        "title": "Classes",
+        "description": "Classes: {classes}.\n\nBoth choices are optional.",
+        "data": {
+          "empty_class": "Class meaning \"empty\"",
+          "target_class": "Class to track (e.g. \"my car\")"
+        },
+        "data_description": {
+          "empty_class": "Creates an \"Occupied\" sensor that is on when this class has a probability below 50%.",
+          "target_class": "Creates a \"[class] present\" sensor that is on when this class has a probability of 50% or more."
+        }
+      },
+      "free": {
+        "title": "Free answer",
+        "description": "Write the question the model answers by looking at the picture. The short answer becomes the state of the Status sensor, e.g. \"Grey Fiat Panda\".",
+        "data": {
+          "question": "Question",
+          "instructions": "Context (optional)"
+        },
+        "data_description": {
+          "question": "E.g. \"Which car is parked in the spot? Answer with colour, make and model, or 'none' if the spot is empty.\"",
+          "instructions": "Extra information about the scene, e.g. \"The parking spot is the one on the left, marked with yellow lines.\""
+        }
+      },
+      "reauth_confirm": {
+        "title": "New API key",
+        "description": "The API key of {name} was refused. {error}",
+        "data": {
+          "api_key": "NVIDIA API key"
+        },
+        "data_description": {
+          "api_key": "Starts with nvapi-."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The API key was refused. {error}",
+      "model_not_found": "The model was not found at this address. Check the model name and the API address. {error}",
+      "cannot_connect": "Cannot reach the API: {error}",
+      "classes_too_few": "Enter at least 2 classes.",
+      "classes_too_many": "Too many classes (at most 30).",
+      "classes_duplicate": "Two classes have the same name.",
+      "classes_reserved": "\"uncertain\" cannot be used as a class name.",
+      "classes_too_long": "Class names must be at most 100 characters (put the details in the description, after the colon).",
+      "question_required": "Write a question."
+    },
+    "abort": {
+      "reauth_successful": "API key updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Remote snapshot classifier options",
+        "description": "After this page you can change the classes or the question.",
+        "data": {
+          "mode": "Kind of classification",
+          "camera_entity_id": "Camera",
+          "threshold": "Confidence threshold",
+          "update_mode": "When to analyze",
+          "watch_attribute": "Camera attribute to watch",
+          "scan_interval": "Interval",
+          "uncertain_snapshot_dir": "Folder for uncertain snapshots"
+        },
+        "data_description": {
+          "mode": "Fixed: the model picks one of your classes. Free: the model answers your question with its own words.",
+          "camera_entity_id": "The camera whose snapshot is analyzed.",
+          "threshold": "Fixed classes: under this confidence the Status is \"Uncertain\". Both kinds: under it the \"Uncertain result\" event fires.",
+          "update_mode": "Watching a camera attribute analyzes each new snapshot (e.g. the \"timestamp\" attribute of ring-mqtt cameras). Do not use entity_picture/access_token: it changes every few minutes even without a new image. Every analysis is a request to the API: avoid short intervals.",
+          "watch_attribute": "Used with \"When the camera attribute changes\". Default: timestamp.",
+          "scan_interval": "Used with \"At a fixed interval\". Unchanged images are not sent again.",
+          "uncertain_snapshot_dir": "Optional, e.g. /media/remote_snapshot_classifier/uncertain. Uncertain snapshots are saved here. Must be an allowed folder (/media is allowed by default)."
+        },
+        "sections": {
+          "crop": {
+            "name": "Crop",
+            "description": "Optional area of the image to send, in fractions of width/height (0-1). Useful when the interesting part is small.",
+            "data": {
+              "x": "Left (x)",
+              "y": "Top (y)",
+              "width": "Width",
+              "height": "Height"
+            },
+            "data_description": {
+              "x": "Left edge, as a fraction of the image width (0 = left).",
+              "y": "Top edge, as a fraction of the image height (0 = top).",
+              "width": "Width as a fraction of the image width (1 = whole image).",
+              "height": "Height as a fraction of the image height (1 = whole image)."
+            }
+          },
+          "advanced": {
+            "name": "Model and API",
+            "description": "Any OpenAI-compatible chat completions API with image input works.",
+            "data": {
+              "api_key": "New API key",
+              "model": "Model",
+              "base_url": "API address",
+              "reasoning": "Reasoning",
+              "max_image_size": "Maximum image size"
+            },
+            "data_description": {
+              "api_key": "Leave empty to keep the current key.",
+              "model": "Default: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning.",
+              "base_url": "Default: https://integrate.api.nvidia.com/v1.",
+              "reasoning": "The model thinks before answering: more accurate, but slower and uses more tokens.",
+              "max_image_size": "The longest side of the picture is reduced to this size before sending it."
+            }
+          }
+        }
+      },
+      "fixed": {
+        "title": "Fixed classes",
+        "description": "One class per line, optionally followed by a colon and a description that helps the model recognize it, e.g.:\n- `My car: grey Fiat Panda with roof bars`\n- `Other car: any other vehicle`\n- `Empty: no vehicle in the parking spot`\n\nThe names become the states of the Status sensor.",
+        "data": {
+          "classes": "Classes",
+          "instructions": "Context (optional)"
+        },
+        "data_description": {
+          "classes": "At least 2. Format: Name or Name: description.",
+          "instructions": "Extra information about the scene, e.g. \"The parking spot is the one on the left, marked with yellow lines.\""
+        }
+      },
+      "roles": {
+        "title": "Classes",
+        "description": "Classes: {classes}.\n\nBoth choices are optional.",
+        "data": {
+          "empty_class": "Class meaning \"empty\"",
+          "target_class": "Class to track (e.g. \"my car\")"
+        },
+        "data_description": {
+          "empty_class": "Creates an \"Occupied\" sensor that is on when this class has a probability below 50%.",
+          "target_class": "Creates a \"[class] present\" sensor that is on when this class has a probability of 50% or more."
+        }
+      },
+      "free": {
+        "title": "Free answer",
+        "description": "Write the question the model answers by looking at the picture. The short answer becomes the state of the Status sensor, e.g. \"Grey Fiat Panda\".",
+        "data": {
+          "question": "Question",
+          "instructions": "Context (optional)"
+        },
+        "data_description": {
+          "question": "E.g. \"Which car is parked in the spot? Answer with colour, make and model, or 'none' if the spot is empty.\"",
+          "instructions": "Extra information about the scene, e.g. \"The parking spot is the one on the left, marked with yellow lines.\""
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The API key was refused. {error}",
+      "model_not_found": "The model was not found at this address. Check the model name and the API address. {error}",
+      "cannot_connect": "Cannot reach the API: {error}",
+      "classes_too_few": "Enter at least 2 classes.",
+      "classes_too_many": "Too many classes (at most 30).",
+      "classes_duplicate": "Two classes have the same name.",
+      "classes_reserved": "\"uncertain\" cannot be used as a class name.",
+      "classes_too_long": "Class names must be at most 100 characters (put the details in the description, after the colon).",
+      "question_required": "Write a question.",
+      "invalid_crop": "Invalid crop: width and height must be greater than 0 and the box must be inside the image (x + width ≤ 1, y + height ≤ 1).",
+      "path_not_allowed": "Use an absolute path inside an allowed folder (allowlist_external_dirs, /media is allowed by default).",
+      "attribute_missing": "{camera} has no \"{attribute}\" attribute, so it would never trigger an analysis. Choose another attribute or camera, or use \"At a fixed interval\"."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "fixed": "Fixed classes (you choose the states)",
+        "free": "Free answer (the model answers a question)"
+      }
+    },
+    "update_mode": {
+      "options": {
+        "attribute": "When the camera attribute changes",
+        "interval": "At a fixed interval",
+        "manual": "Only manually (button, service or automation)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "classification": {
+        "name": "Status",
+        "state": {
+          "uncertain": "Uncertain"
+        }
+      },
+      "confidence": {
+        "name": "Confidence"
+      }
+    },
+    "binary_sensor": {
+      "occupied": {
+        "name": "Occupied"
+      },
+      "class_present": {
+        "name": "{class_name} present",
+        "state": {
+          "on": "Detected",
+          "off": "Not detected"
+        }
+      }
+    },
+    "button": {
+      "analyze": {
+        "name": "Analyze now"
+      }
+    },
+    "event": {
+      "uncertain_result": {
+        "name": "Uncertain result",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "uncertain": "Uncertain"
+            }
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "analyze": {
+      "name": "Analyze",
+      "description": "Analyzes the camera now (and updates the entities), or a picture from disk to try the classes or the question. Returns the result.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Classifier",
+          "description": "The classifier to use."
+        },
+        "image_path": {
+          "name": "Picture",
+          "description": "Optional: absolute path of a picture in an allowed folder (e.g. /media/test.jpg). The entities are not updated. Leave empty to analyze the camera."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_config_entry": {
+      "message": "{entry_id} is not a loaded Remote Snapshot Classifier entry."
+    },
+    "entry_not_loaded": {
+      "message": "The classifier {entry_id} is not loaded."
+    },
+    "path_not_allowed": {
+      "message": "{path} is not an allowed absolute path (see allowlist_external_dirs; /media is allowed by default)."
+    },
+    "file_not_found": {
+      "message": "Cannot read {path}."
+    },
+    "analysis_failed": {
+      "message": "The analysis failed: {error}"
+    }
+  }
+}

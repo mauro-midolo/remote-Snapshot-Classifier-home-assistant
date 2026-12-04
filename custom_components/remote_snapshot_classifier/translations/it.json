@@ -1,0 +1,284 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Aggiungi un classificatore remoto di snapshot",
+        "description": "Analizza lo snapshot di una telecamera con un modello di visione ospitato da NVIDIA (build.nvidia.com, modello predefinito Nemotron 3 Nano Omni). Ottieni una API key gratuita su build.nvidia.com → il modello → \"Get API Key\". Le immagini vengono inviate ai server NVIDIA.",
+        "data": {
+          "name": "Nome",
+          "camera_entity_id": "Telecamera",
+          "api_key": "API key NVIDIA",
+          "mode": "Tipo di classificazione"
+        },
+        "data_description": {
+          "name": "Ad esempio \"Parcheggio\". Usato come nome del dispositivo.",
+          "camera_entity_id": "La telecamera di cui analizzare lo snapshot.",
+          "api_key": "Inizia con nvapi-.",
+          "mode": "Fissa: elenchi tu gli stati possibili e il modello ne sceglie uno. Libera: fai una domanda e il modello risponde con parole sue (es. quale auto è parcheggiata). Si può cambiare dopo dalle opzioni."
+        }
+      },
+      "fixed": {
+        "title": "Classi fisse",
+        "description": "Una classe per riga, eventualmente seguita da due punti e da una descrizione che aiuta il modello a riconoscerla, ad esempio:\n- `La mia auto: Fiat Panda grigia con barre sul tetto`\n- `Altra auto: qualsiasi altro veicolo`\n- `Vuoto: nessun veicolo nel posto auto`\n\nI nomi diventano gli stati del sensore Stato.",
+        "data": {
+          "classes": "Classi",
+          "instructions": "Contesto (facoltativo)"
+        },
+        "data_description": {
+          "classes": "Almeno 2. Formato: Nome oppure Nome: descrizione.",
+          "instructions": "Informazioni in più sulla scena, es. \"Il posto auto è quello a sinistra, delimitato da strisce gialle.\""
+        }
+      },
+      "roles": {
+        "title": "Classi",
+        "description": "Classi: {classes}.\n\nEntrambe le scelte sono facoltative.",
+        "data": {
+          "empty_class": "Classe che significa \"vuoto\"",
+          "target_class": "Classe da seguire (es. \"la mia auto\")"
+        },
+        "data_description": {
+          "empty_class": "Crea un sensore \"Occupato\" che è acceso quando questa classe ha probabilità sotto il 50%.",
+          "target_class": "Crea un sensore \"[classe] presente\" che è acceso quando questa classe ha probabilità del 50% o più."
+        }
+      },
+      "free": {
+        "title": "Risposta libera",
+        "description": "Scrivi la domanda a cui il modello risponde guardando l'immagine. La risposta breve diventa lo stato del sensore Stato, es. \"Fiat Panda grigia\".",
+        "data": {
+          "question": "Domanda",
+          "instructions": "Contesto (facoltativo)"
+        },
+        "data_description": {
+          "question": "Es. \"Quale auto è parcheggiata nel posto? Rispondi con colore, marca e modello, oppure 'nessuna' se il posto è libero.\"",
+          "instructions": "Informazioni in più sulla scena, es. \"Il posto auto è quello a sinistra, delimitato da strisce gialle.\""
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nuova API key",
+        "description": "L'API key di {name} è stata rifiutata. {error}",
+        "data": {
+          "api_key": "API key NVIDIA"
+        },
+        "data_description": {
+          "api_key": "Inizia con nvapi-."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "L'API key è stata rifiutata. {error}",
+      "model_not_found": "Modello non trovato a questo indirizzo. Controlla il nome del modello e l'indirizzo dell'API. {error}",
+      "cannot_connect": "Impossibile raggiungere l'API: {error}",
+      "classes_too_few": "Inserisci almeno 2 classi.",
+      "classes_too_many": "Troppe classi (massimo 30).",
+      "classes_duplicate": "Due classi hanno lo stesso nome.",
+      "classes_reserved": "\"uncertain\" non può essere usato come nome di classe.",
+      "classes_too_long": "I nomi delle classi devono avere al massimo 100 caratteri (metti i dettagli nella descrizione, dopo i due punti).",
+      "question_required": "Scrivi una domanda."
+    },
+    "abort": {
+      "reauth_successful": "API key aggiornata."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni del classificatore remoto",
+        "description": "Dopo questa pagina puoi modificare le classi o la domanda.",
+        "data": {
+          "mode": "Tipo di classificazione",
+          "camera_entity_id": "Telecamera",
+          "threshold": "Soglia di confidenza",
+          "update_mode": "Quando analizzare",
+          "watch_attribute": "Attributo della telecamera da osservare",
+          "scan_interval": "Intervallo",
+          "uncertain_snapshot_dir": "Cartella per gli snapshot incerti"
+        },
+        "data_description": {
+          "mode": "Fissa: il modello sceglie una delle tue classi. Libera: il modello risponde alla tua domanda con parole sue.",
+          "camera_entity_id": "La telecamera di cui analizzare lo snapshot.",
+          "threshold": "Classi fisse: sotto questa confidenza lo Stato è \"Incerto\". In entrambi i casi sotto la soglia scatta l'evento \"Risultato incerto\".",
+          "update_mode": "Osservare un attributo della telecamera analizza ogni nuovo snapshot (es. l'attributo \"timestamp\" delle telecamere ring-mqtt). Non usare entity_picture/access_token: cambia ogni pochi minuti anche senza una nuova immagine. Ogni analisi è una richiesta all'API: evita intervalli brevi.",
+          "watch_attribute": "Usato con \"Quando cambia l'attributo della telecamera\". Predefinito: timestamp.",
+          "scan_interval": "Usato con \"A intervallo fisso\". Le immagini invariate non vengono inviate di nuovo.",
+          "uncertain_snapshot_dir": "Facoltativa, es. /media/remote_snapshot_classifier/uncertain. Gli snapshot incerti vengono salvati qui. Deve essere una cartella consentita (/media lo è di default)."
+        },
+        "sections": {
+          "crop": {
+            "name": "Ritaglio",
+            "description": "Area facoltativa dell'immagine da inviare, in frazioni di larghezza/altezza (0-1). Utile quando la parte interessante è piccola.",
+            "data": {
+              "x": "Sinistra (x)",
+              "y": "Alto (y)",
+              "width": "Larghezza",
+              "height": "Altezza"
+            },
+            "data_description": {
+              "x": "Bordo sinistro, come frazione della larghezza dell'immagine (0 = sinistra).",
+              "y": "Bordo superiore, come frazione dell'altezza dell'immagine (0 = alto).",
+              "width": "Larghezza come frazione della larghezza dell'immagine (1 = tutta).",
+              "height": "Altezza come frazione dell'altezza dell'immagine (1 = tutta)."
+            }
+          },
+          "advanced": {
+            "name": "Modello e API",
+            "description": "Funziona qualsiasi API chat completions compatibile OpenAI con input di immagini.",
+            "data": {
+              "api_key": "Nuova API key",
+              "model": "Modello",
+              "base_url": "Indirizzo dell'API",
+              "reasoning": "Ragionamento",
+              "max_image_size": "Dimensione massima dell'immagine"
+            },
+            "data_description": {
+              "api_key": "Lascia vuoto per mantenere la chiave attuale.",
+              "model": "Predefinito: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning.",
+              "base_url": "Predefinito: https://integrate.api.nvidia.com/v1.",
+              "reasoning": "Il modello ragiona prima di rispondere: più preciso, ma più lento e consuma più token.",
+              "max_image_size": "Il lato più lungo dell'immagine viene ridotto a questa dimensione prima dell'invio."
+            }
+          }
+        }
+      },
+      "fixed": {
+        "title": "Classi fisse",
+        "description": "Una classe per riga, eventualmente seguita da due punti e da una descrizione che aiuta il modello a riconoscerla, ad esempio:\n- `La mia auto: Fiat Panda grigia con barre sul tetto`\n- `Altra auto: qualsiasi altro veicolo`\n- `Vuoto: nessun veicolo nel posto auto`\n\nI nomi diventano gli stati del sensore Stato.",
+        "data": {
+          "classes": "Classi",
+          "instructions": "Contesto (facoltativo)"
+        },
+        "data_description": {
+          "classes": "Almeno 2. Formato: Nome oppure Nome: descrizione.",
+          "instructions": "Informazioni in più sulla scena, es. \"Il posto auto è quello a sinistra, delimitato da strisce gialle.\""
+        }
+      },
+      "roles": {
+        "title": "Classi",
+        "description": "Classi: {classes}.\n\nEntrambe le scelte sono facoltative.",
+        "data": {
+          "empty_class": "Classe che significa \"vuoto\"",
+          "target_class": "Classe da seguire (es. \"la mia auto\")"
+        },
+        "data_description": {
+          "empty_class": "Crea un sensore \"Occupato\" che è acceso quando questa classe ha probabilità sotto il 50%.",
+          "target_class": "Crea un sensore \"[classe] presente\" che è acceso quando questa classe ha probabilità del 50% o più."
+        }
+      },
+      "free": {
+        "title": "Risposta libera",
+        "description": "Scrivi la domanda a cui il modello risponde guardando l'immagine. La risposta breve diventa lo stato del sensore Stato, es. \"Fiat Panda grigia\".",
+        "data": {
+          "question": "Domanda",
+          "instructions": "Contesto (facoltativo)"
+        },
+        "data_description": {
+          "question": "Es. \"Quale auto è parcheggiata nel posto? Rispondi con colore, marca e modello, oppure 'nessuna' se il posto è libero.\"",
+          "instructions": "Informazioni in più sulla scena, es. \"Il posto auto è quello a sinistra, delimitato da strisce gialle.\""
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "L'API key è stata rifiutata. {error}",
+      "model_not_found": "Modello non trovato a questo indirizzo. Controlla il nome del modello e l'indirizzo dell'API. {error}",
+      "cannot_connect": "Impossibile raggiungere l'API: {error}",
+      "classes_too_few": "Inserisci almeno 2 classi.",
+      "classes_too_many": "Troppe classi (massimo 30).",
+      "classes_duplicate": "Due classi hanno lo stesso nome.",
+      "classes_reserved": "\"uncertain\" non può essere usato come nome di classe.",
+      "classes_too_long": "I nomi delle classi devono avere al massimo 100 caratteri (metti i dettagli nella descrizione, dopo i due punti).",
+      "question_required": "Scrivi una domanda.",
+      "invalid_crop": "Ritaglio non valido: larghezza e altezza devono essere maggiori di 0 e il riquadro deve stare dentro l'immagine (x + larghezza ≤ 1, y + altezza ≤ 1).",
+      "path_not_allowed": "Usa un percorso assoluto in una cartella consentita (allowlist_external_dirs, /media è consentita di default).",
+      "attribute_missing": "{camera} non ha l'attributo \"{attribute}\", quindi non avvierebbe mai un'analisi. Scegli un altro attributo o telecamera, oppure usa \"A intervallo fisso\"."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "fixed": "Classi fisse (scegli tu gli stati)",
+        "free": "Risposta libera (il modello risponde a una domanda)"
+      }
+    },
+    "update_mode": {
+      "options": {
+        "attribute": "Quando cambia l'attributo della telecamera",
+        "interval": "A intervallo fisso",
+        "manual": "Solo manualmente (pulsante, azione o automazione)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "classification": {
+        "name": "Stato",
+        "state": {
+          "uncertain": "Incerto"
+        }
+      },
+      "confidence": {
+        "name": "Confidenza"
+      }
+    },
+    "binary_sensor": {
+      "occupied": {
+        "name": "Occupato"
+      },
+      "class_present": {
+        "name": "{class_name} presente",
+        "state": {
+          "on": "Rilevato",
+          "off": "Non rilevato"
+        }
+      }
+    },
+    "button": {
+      "analyze": {
+        "name": "Analizza ora"
+      }
+    },
+    "event": {
+      "uncertain_result": {
+        "name": "Risultato incerto",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "uncertain": "Incerto"
+            }
+          }
+        }
+      }
+    }
+  },
+  "services": {
+    "analyze": {
+      "name": "Analizza",
+      "description": "Analizza subito la telecamera (e aggiorna le entità), oppure un'immagine su disco per provare le classi o la domanda. Restituisce il risultato.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Classificatore",
+          "description": "Il classificatore da usare."
+        },
+        "image_path": {
+          "name": "Immagine",
+          "description": "Facoltativa: percorso assoluto di un'immagine in una cartella consentita (es. /media/prova.jpg). Le entità non vengono aggiornate. Lascia vuoto per analizzare la telecamera."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "invalid_config_entry": {
+      "message": "{entry_id} non è una voce di Remote Snapshot Classifier."
+    },
+    "entry_not_loaded": {
+      "message": "Il classificatore {entry_id} non è caricato."
+    },
+    "path_not_allowed": {
+      "message": "{path} non è un percorso assoluto consentito (vedi allowlist_external_dirs; /media è consentita di default)."
+    },
+    "file_not_found": {
+      "message": "Impossibile leggere {path}."
+    },
+    "analysis_failed": {
+      "message": "L'analisi non è riuscita: {error}"
+    }
+  }
+}

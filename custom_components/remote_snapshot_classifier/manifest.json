@@ -1,0 +1,13 @@
+{
+  "domain": "remote_snapshot_classifier",
+  "name": "Remote Snapshot Classifier",
+  "codeowners": ["@mauro-midolo"],
+  "config_flow": true,
+  "dependencies": ["camera"],
+  "documentation": "https://github.com/mauro-midolo/remote-snapshot-classifier-home-assistant",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/mauro-midolo/remote-snapshot-classifier-home-assistant/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

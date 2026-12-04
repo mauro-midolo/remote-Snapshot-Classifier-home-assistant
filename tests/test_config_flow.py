@@ -296,3 +296,14 @@ async def test_reauth(hass: HomeAssistant, api_ok: AiohttpClientMocker) -> None:
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert entry.data[CONF_API_KEY] == "nvapi-other"
+
+
+async def test_placeholders(hass: HomeAssistant) -> None:
+    """The URLs are passed as placeholders (hassfest forbids URLs in translations)."""
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["description_placeholders"]["model_url"].startswith("https://build.nvidia.com/")
+    entry = _entry(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["description_placeholders"]["default_base_url"] == (
+        "https://integrate.api.nvidia.com/v1"
+    )

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Aggiungi un classificatore remoto di snapshot",
-        "description": "Analizza lo snapshot di una telecamera con un modello di visione ospitato da NVIDIA (build.nvidia.com, modello predefinito Nemotron 3 Nano Omni). Ottieni una API key gratuita su build.nvidia.com → il modello → \"Get API Key\". Le immagini vengono inviate ai server NVIDIA.",
+        "description": "Analizza lo snapshot di una telecamera con un modello di visione ospitato da NVIDIA (modello predefinito Nemotron 3 Nano Omni). Ottieni una API key gratuita su {model_url} → \"Get API Key\". Le immagini vengono inviate ai server NVIDIA.",
         "data": {
           "name": "Nome",
           "camera_entity_id": "Telecamera",
@@ -132,7 +132,7 @@
             "data_description": {
               "api_key": "Lascia vuoto per mantenere la chiave attuale.",
               "model": "Predefinito: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning.",
-              "base_url": "Predefinito: https://integrate.api.nvidia.com/v1.",
+              "base_url": "Predefinito: {default_base_url}.",
               "reasoning": "Il modello ragiona prima di rispondere: più preciso, ma più lento e consuma più token.",
               "max_image_size": "Il lato più lungo dell'immagine viene ridotto a questa dimensione prima dell'invio."
             }

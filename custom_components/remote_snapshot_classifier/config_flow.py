@@ -103,7 +103,15 @@ FREE_SCHEMA = vol.Schema(
     }
 )
 
-_PLACEHOLDER_DEFAULTS = {"error": "", "camera": "", "attribute": "", "classes": ""}
+MODEL_URL = "https://build.nvidia.com/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+_PLACEHOLDER_DEFAULTS = {
+    "error": "",
+    "camera": "",
+    "attribute": "",
+    "classes": "",
+    "model_url": MODEL_URL,
+    "default_base_url": DEFAULT_BASE_URL,
+}
 
 
 async def _async_validate_api(

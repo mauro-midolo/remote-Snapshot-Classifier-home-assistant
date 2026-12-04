@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Add a remote snapshot classifier",
-        "description": "Analyze the snapshot of a camera with a vision model hosted by NVIDIA (build.nvidia.com, default model Nemotron 3 Nano Omni). Get a free API key at build.nvidia.com → your model → \"Get API Key\". The pictures are sent to NVIDIA's servers.",
+        "description": "Analyze the snapshot of a camera with a vision model hosted by NVIDIA (default model Nemotron 3 Nano Omni). Get a free API key at {model_url} → \"Get API Key\". The pictures are sent to NVIDIA's servers.",
         "data": {
           "name": "Name",
           "camera_entity_id": "Camera",
@@ -132,7 +132,7 @@
             "data_description": {
               "api_key": "Leave empty to keep the current key.",
               "model": "Default: nvidia/nemotron-3-nano-omni-30b-a3b-reasoning.",
-              "base_url": "Default: https://integrate.api.nvidia.com/v1.",
+              "base_url": "Default: {default_base_url}.",
               "reasoning": "The model thinks before answering: more accurate, but slower and uses more tokens.",
               "max_image_size": "The longest side of the picture is reduced to this size before sending it."
             }

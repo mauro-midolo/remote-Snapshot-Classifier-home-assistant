@@ -187,6 +187,8 @@ pictures.
   switched with `chat_template_kwargs.enable_thinking` and `/think` / `/no_think`.
 - The answer is parsed tolerantly (reasoning blocks, code fences, different case);
   probabilities are normalized to 100 %.
+- If the model runs out of tokens while reasoning (it happens with busy pictures,
+  e.g. counting people), the same request is sent again with reasoning off.
 - A refused API key (401/403) asks for a new one (*Reconfigure* notification).
   Too many requests (429) and timeouts make the entities unavailable until the next
   analysis.

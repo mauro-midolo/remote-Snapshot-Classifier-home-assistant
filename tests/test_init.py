@@ -8,7 +8,10 @@ from typing import Any
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant_custom_component.test_util.aiohttp import (
+    AiohttpClientMocker,
+    AiohttpClientMockResponse,
+)
 
 from custom_components.remote_snapshot_classifier.const import (
     ATTR_CONFIG_ENTRY_ID,
@@ -203,17 +206,60 @@ async def test_errors(
     assert hass.states.get(OCCUPIED).state == "off"
 
 
-async def test_reasoning_without_answer(
+@pytest.mark.parametrize(
+    "first",
+    [
+        chat_response("", reasoning="Let me count... one, two, three..."),
+        {
+            "choices": [
+                {
+                    "message": {"content": "<think>One, two, three, four"},
+                    "finish_reason": "length",
+                }
+            ]
+        },
+    ],
+)
+async def test_reasoning_out_of_tokens_falls_back(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    camera_image: list[bytes],
+    first: dict[str, Any],
+) -> None:
+    """A model that reasons until it runs out of tokens is asked again without reasoning."""
+    await _setup(
+        hass, **{CONF_MODE: MODE_FREE, CONF_QUESTION: "How many people?", CONF_REASONING: True}
+    )
+    responses = [first, chat_response({"answer": "3", "confidence": 80})]
+
+    async def _reply(method, url, data):
+        return AiohttpClientMockResponse(method, url, json=responses.pop(0))
+
+    aioclient_mock.post(API_URL, side_effect=_reply)
+    await _press(hass)
+
+    assert hass.states.get(STATUS).state == "3"
+    assert aioclient_mock.call_count == 2
+    first_payload = aioclient_mock.mock_calls[0][2]
+    second_payload = aioclient_mock.mock_calls[1][2]
+    assert first_payload["chat_template_kwargs"] == {"enable_thinking": True}
+    assert first_payload["messages"][0]["content"].startswith("/think")
+    assert second_payload["chat_template_kwargs"] == {"enable_thinking": False}
+    assert second_payload["messages"][0]["content"].startswith("/no_think")
+    assert second_payload["max_tokens"] < first_payload["max_tokens"]
+
+
+async def test_no_answer_without_reasoning(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, camera_image: list[bytes]
 ) -> None:
-    """A reasoning model that never answers."""
-    await _setup(hass, **{CONF_REASONING: True})
-    aioclient_mock.post(API_URL, json=chat_response("", reasoning="Let me think..."))
+    """Without reasoning there is no second try."""
+    await _setup(hass)
+    aioclient_mock.post(
+        API_URL, json={"choices": [{"message": {"content": "{"}, "finish_reason": "length"}]}
+    )
     await _press(hass)
     assert hass.states.get(STATUS).state == STATE_UNAVAILABLE
-    payload = aioclient_mock.mock_calls[0][2]
-    assert payload["chat_template_kwargs"] == {"enable_thinking": True}
-    assert payload["messages"][0]["content"].startswith("/think")
+    assert aioclient_mock.call_count == 1
 
 
 async def test_auth_error_starts_reauth(

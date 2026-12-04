@@ -193,6 +193,8 @@ immagini salvate.
   attiva con `chat_template_kwargs.enable_thinking` e `/think` / `/no_think`.
 - La risposta viene interpretata in modo tollerante (blocchi di ragionamento,
   blocchi di codice, maiuscole diverse); le probabilità sono normalizzate al 100 %.
+- Se il modello finisce i token mentre ragiona (succede con immagini complesse,
+  es. contare le persone), la stessa richiesta viene rifatta senza ragionamento.
 - Una API key rifiutata (401/403) fa chiedere una nuova chiave (notifica
   *Riconfigura*). Troppe richieste (429) e timeout rendono le entità non disponibili
   fino all'analisi successiva.

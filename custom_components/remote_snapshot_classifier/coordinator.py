@@ -19,7 +19,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util, slugify
 
-from .api import ApiAuthError, ApiClient, ApiError
+from .api import ApiAuthError, ApiClient, ApiError, ApiTokensExhaustedError
 from .classifier import (
     AnswerError,
     ClassDefinition,
@@ -262,7 +262,19 @@ class RemoteClassifierCoordinator(DataUpdateCoordinator[ClassificationResult | N
         else:
             prompt = free_prompt(settings.question, settings.instructions, language)
         started = time.perf_counter()
-        answer = await self.client.async_chat(build_messages(jpeg, prompt, settings.reasoning))
+        try:
+            answer = await self.client.async_chat(
+                build_messages(jpeg, prompt, settings.reasoning), reasoning=settings.reasoning
+            )
+        except ApiTokensExhaustedError:
+            if not settings.reasoning:
+                raise
+            # Busy pictures (e.g. counting people) can make the model reason
+            # until it runs out of tokens: ask again without reasoning.
+            _LOGGER.debug("%s: no answer after reasoning, asking again without it", self.name)
+            answer = await self.client.async_chat(
+                build_messages(jpeg, prompt, reasoning=False), reasoning=False
+            )
         duration = time.perf_counter() - started
         if settings.mode == MODE_FIXED:
             return parse_fixed(answer, settings.labels), duration
